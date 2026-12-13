@@ -2,21 +2,22 @@ import sqlite3
 import polars as pl
 from pathlib import Path
 import re
-
-
+import csv
 
 class Database:
     # Init method should connect to DB and read or create the table
     def __init__(self) -> None:
         self.conn = self.connect_with_db()
-        self.read_or_create_table()
+        self.create_table()
 
     @classmethod
+    # Establishes connection with the database file. If not existing, creates one. 
     def connect_with_db(cls):
         conn = sqlite3.connect("Finanse.db")
         return conn
 
-    def read_or_create_table(self):
+    def create_table(self):
+    # Creates table in the database file, if needed. 
         DB_SCHEMA = """
             CREATE TABLE IF NOT EXISTS transakcje (
                 ID TEXT, 
@@ -30,34 +31,45 @@ class Database:
         cursor = self.conn.cursor()
         cursor.execute(DB_SCHEMA)
 
+    @staticmethod
+    def import_data():
+    # Prompts for the file path, cleans it and reads the data. 
+        while True:
+            try:
+                PATH = Path(
+                    input("Enter path to transaction data file: ")
+                    .strip()
+                    .replace('"',""))
+    
+                if PATH.suffix not in [".csv", ".xlsx"]:
+
+                    raise ValueError
+            except ValueError:
+                print("Not a valid .csv or .xlsx file.")
+            else: 
+                if PATH.suffix == ".csv":
+                    # simple way to read files with both separator types.
+                    try: 
+                        return pl.read_csv(PATH, separator=",")
+                    except pl.exceptions.ComputeError:
+                        return pl.read_csv(PATH, separator=";")
+                else: 
+                    return pl.read_excel(PATH)
+
+    def append_data(self, dataframe: pl.DataFrame):
+        ...    
+        return
+        
+
     def count_rows(self):
+    # Returns the total number of rows in the database.
         cursor = self.conn.cursor()
         cursor.execute("""
         SELECT COUNT(*) Transakcje
         """)
         
         return(cursor.fetchone())
-
-def add_new_data():
-    # Prompts for the file path, cleans it and reads the data. 
-    while True:
-        try:
-            PATH = Path(
-                input("Podaj ściężkę do pliku z transakcjami: ")
-                .strip()
-                .replace('"',""))
-    
-            if PATH.suffix not in [".csv", ".xlsx"]:
-                raise ValueError
-        except ValueError:
-            print("Not a valid .csv or .xlsx file.")
-        else: 
-            if PATH.suffix == ".csv":
-                return pl.read_csv(PATH, separator=";")
-            else: 
-                return pl.read_excel(PATH)
         
-    
 
 def main():
     # First of all, establish connection the database. Creates table if it's missing. 
@@ -67,7 +79,9 @@ def main():
     # Each next run: prompt if there is any new file to be added.
     
     if database.count_rows()[0] == 1:
-        print(add_new_data().head())
+        data = database.import_data()
+        print(data)
+        #database.append_data(data)
 
     '''
     last_user_input = []
