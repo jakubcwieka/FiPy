@@ -1,8 +1,7 @@
 import sqlite3
 import polars as pl
 from pathlib import Path
-import re
-import csv
+
 
 class Database:
     # Init method should connect to DB and read or create the table

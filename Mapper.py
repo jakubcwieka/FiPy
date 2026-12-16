@@ -44,11 +44,51 @@ def fuzzy_match(data: pl.DataFrame) -> dict[str, str]:
     # Cleans dictionary from all 'None' pairs
     return {x[0]: x[1] for x in matches.items() if x[1] is not None}    
 
-def validate_fuzzy_match(match: dict[str, str]) -> dict[str, str]:
+def get_multiple_candidates(matches: dict[str, str]) -> dict[str, list]:
     '''
-    Checks if there is more than one column mapped to the predefined column names and lets users choose the right one.
+    Validates fuzzy match and finds multiple candidate fields for the same column. 
     '''
-    ...
- 
+    # Empty mapping dict is appended with target columns as keys and candidate columns as values;
+    # Target columns are unique and multiple candidates form a list;
+    # Returns only a subset of target columns with multiple candidates.  
+    mapping = {}
+    for candidate, column in matches.items():
+        if column not in mapping:
+            mapping[column] = candidate
+        elif type(mapping[column]) == list:
+            mapping[column].append(candidate)
+        else:
+            mapping[column] = [mapping[column], candidate]
+    mapping = {x[0]: x[1] for x in mapping.items() if type(x[1]) == list}
+    return mapping
+
+def choose_candidate(candidates: dict[str, list]):
+    # For each target column a number of candidates is displayed;
+    # User is prompted then for the index of correct column;
+    # Returns list with appended values chosen by the user. 
+    CORRECT_COLUMNS = []
+    for key in candidates.keys():
+        print(f"There are {len(candidates[key])} candidates for '{key}' column:")
+        INDEX = 1
+        MAPPING = {}
+        for value in candidates[key]:
+            print(f"{INDEX}. {value}")
+            MAPPING[INDEX] = value
+            INDEX += 1
+        correct_index = int(input("Choose the right column number: "))
+        CORRECT_COLUMNS.append(MAPPING[correct_index])
+
+    return CORRECT_COLUMNS
+
+
+def main():
+    initial_matches = fuzzy_match(data=data)
+    candidates = get_multiple_candidates(matches=initial_matches)
+    if not bool(candidates):
+        return None
+    else:
+        return choose_candidate(candidates=candidates) 
+
+
 if __name__ == "__main__":
-    print(fuzzy_match(data=data))
+    print(main())
