@@ -1,7 +1,7 @@
 from rapidfuzz import fuzz, process, utils
 import polars as pl
 
-data = pl.read_excel(r"C:\Users\cwiek\Desktop\transaction_data.xlsx")
+data = pl.read_csv(r"C:\Users\cwiek\Downloads\Lista_operacji_20261219_161001.csv", separator=";")
 
 COLUMN_MAPPING = {
     "ID": ["Nr Referencyjny", "Numer Referencyjny",
@@ -11,7 +11,7 @@ COLUMN_MAPPING = {
              "Data wykonania", "Transaction Date"],
     "Kwota": ["Kwota Operacji", "Kwota", "Wartość", "Kwota Transakcji", "Amount"],
     "Nadawca_odbiorca": ["Nadawca/Odbiorca", "Dane nadawcy/odbiorcy", 
-                         "Nazwa nadawcy/odbiorcy"],
+                         "Nazwa nadawcy/odbiorcy", "Adresat"],
     "Kategoria": ["Kategoria", "Kategoria transakcji", "Category"]
 }
 
@@ -36,7 +36,7 @@ def fuzzy_match(data: pl.DataFrame) -> dict[str, str]:
     for name in column_names:
         match = process.extractOne(
             name, flat_mapping.keys(),
-            scorer=fuzz.WRatio, score_cutoff=90,
+            scorer=fuzz.WRatio, score_cutoff=85,
             processor=utils.default_process
         )
         matches[name] = flat_mapping[match[0]] if match else None
@@ -77,7 +77,7 @@ def choose_candidate(candidates: dict[str, list]):
             MAPPING[INDEX] = value
             INDEX += 1
         correct_index = int(input("Choose the right column number: "))
-        CORRECT_COLUMNS.append(MAPPING[correct_index])
+        CORRECT_COLUMNS[key] = MAPPING[correct_index]
 
     return CORRECT_COLUMNS
 
@@ -87,12 +87,11 @@ def main():
     candidates, singles = get_multiple_candidates(matches=initial_matches)
 
     if not bool(candidates):
-        candidates = None
+        candidates = {}
     else:
         candidates = choose_candidate(candidates=candidates) 
 
-    column_names = []
-    for singles.value
-
+    return singles | candidates
+    
 if __name__ == "__main__":
     print(main())
