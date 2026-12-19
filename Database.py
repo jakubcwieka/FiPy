@@ -55,28 +55,54 @@ class Database:
                 else: 
                     return pl.read_excel(PATH)
 
+        
+
     @staticmethod
     def match_columns(data: pl.DataFrame):
-        TARGET_COLUMNS = ['ID', "Data", "Kwota", "Nadawca_odbiorca", "Kategoria"]
         initial_matches = map.fuzzy_match(data=data)
-        candidates = map.get_multiple_candidates(matches=initial_matches)
-        if not bool(candidates):
-            return None
-        else:
-            return map.choose_candidate(candidates=candidates) 
-        ...
-
-
-    def append_data(self, dataframe: pl.DataFrame):
-        ...    
-        return
+        candidates, singles = map.get_multiple_candidates(matches=initial_matches)
         
+        if not bool(candidates):
+            candidates = {}
+        else:
+            candidates = map.choose_candidate(candidates=candidates) 
+        
+        return singles | candidates
+
+    @staticmethod
+    def adjust_data(data: pl.DataFrame):
+        column_mapping = Database.match_columns(data=data)    
+        
+        # Selects only needed columns from mapping created before. 
+        df = data.clone()
+        df = df.select(
+            column_mapping.values()
+        )  
+
+        # Since renaming takes old: new values, I flip the column mapping and proceed with pl.rename
+        to_rename = {}
+        for key, value in column_mapping.items():
+            to_rename[value] = key
+
+        return df.rename(to_rename)
+    
+    
+    def append_data(self):
+        data = self.import_data()
+        data = self.adjust_data(data=data)
+
+        data.write_database(
+            table_name="transakcje",
+            connection="sqlite:///Finanse.db",
+            if_table_exists='append'
+        )
+
 
     def count_rows(self):
     # Returns the total number of rows in the database.
         cursor = self.conn.cursor()
         cursor.execute("""
-        SELECT COUNT(*) Transakcje
+        SELECT COUNT(*) from transakcje
         """)
         
         return(cursor.fetchone())

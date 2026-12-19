@@ -1,8 +1,6 @@
 from rapidfuzz import fuzz, process, utils
 import polars as pl
 
-data = pl.read_csv(r"C:\Users\cwiek\Downloads\Lista_operacji_20261219_161001.csv", separator=";")
-
 COLUMN_MAPPING = {
     "ID": ["Nr Referencyjny", "Numer Referencyjny",
            "Identyfikator Transakcji", "Identyfikator Operacji", "ID Transakcji", "ID Operacji",
