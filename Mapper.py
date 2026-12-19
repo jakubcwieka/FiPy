@@ -1,7 +1,7 @@
 from rapidfuzz import fuzz, process, utils
 import polars as pl
 
-data = pl.read_csv(r"C:\Users\cwiek\Downloads\Lista_operacji_20261213_134848.csv", separator=";")
+data = pl.read_excel(r"C:\Users\cwiek\Desktop\transaction_data.xlsx")
 
 COLUMN_MAPPING = {
     "ID": ["Nr Referencyjny", "Numer Referencyjny",
@@ -44,7 +44,7 @@ def fuzzy_match(data: pl.DataFrame) -> dict[str, str]:
     # Cleans dictionary from all 'None' pairs
     return {x[0]: x[1] for x in matches.items() if x[1] is not None}    
 
-def get_multiple_candidates(matches: dict[str, str]) -> dict[str, list]:
+def get_multiple_candidates(matches: dict[str, str]) -> tuple[dict[str, list], dict[str, str]]:
     '''
     Validates fuzzy match and finds multiple candidate fields for the same column. 
     '''
@@ -59,14 +59,15 @@ def get_multiple_candidates(matches: dict[str, str]) -> dict[str, list]:
             mapping[column].append(candidate)
         else:
             mapping[column] = [mapping[column], candidate]
-    mapping = {x[0]: x[1] for x in mapping.items() if type(x[1]) == list}
-    return mapping
+    multiple_candidates = {x[0]: x[1] for x in mapping.items() if type(x[1]) == list}
+    single_candidates = {x[0]: x[1] for x in mapping.items() if type(x[1]) != list}
+    return multiple_candidates, single_candidates
 
 def choose_candidate(candidates: dict[str, list]):
     # For each target column a number of candidates is displayed;
     # User is prompted then for the index of correct column;
     # Returns list with appended values chosen by the user. 
-    CORRECT_COLUMNS = []
+    CORRECT_COLUMNS = {}
     for key in candidates.keys():
         print(f"There are {len(candidates[key])} candidates for '{key}' column:")
         INDEX = 1
@@ -83,12 +84,15 @@ def choose_candidate(candidates: dict[str, list]):
 
 def main():
     initial_matches = fuzzy_match(data=data)
-    candidates = get_multiple_candidates(matches=initial_matches)
-    if not bool(candidates):
-        return None
-    else:
-        return choose_candidate(candidates=candidates) 
+    candidates, singles = get_multiple_candidates(matches=initial_matches)
 
+    if not bool(candidates):
+        candidates = None
+    else:
+        candidates = choose_candidate(candidates=candidates) 
+
+    column_names = []
+    for singles.value
 
 if __name__ == "__main__":
     print(main())

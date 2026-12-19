@@ -8,6 +8,7 @@ dependencies = [
     "fastexcel>=0.22.0",
     "polars>=2.2.0",
     "rapidfuzz>=3.14.7",
+    "rich>=15.0.0",
 ]
 
 [project.scripts]

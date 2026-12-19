@@ -1,86 +1,34 @@
-import sqlite3
-import polars as pl
-from pathlib import Path
+from rich.console import Console
+from rich.prompt import Prompt
+import Mapper as mp
+import Database as db
 
 
-class Database:
-    # Init method should connect to DB and read or create the table
-    def __init__(self) -> None:
-        self.conn = self.connect_with_db()
-        self.create_table()
-
-    @classmethod
-    # Establishes connection with the database file. If not existing, creates one. 
-    def connect_with_db(cls):
-        conn = sqlite3.connect("Finanse.db")
-        return conn
-
-    def create_table(self):
-    # Creates table in the database file, if needed. 
-        DB_SCHEMA = """
-            CREATE TABLE IF NOT EXISTS transakcje (
-                ID TEXT, 
-                Data TEXT, 
-                Kwota REAL, 
-                Nadawca_Odbiorca TEXT, 
-                Kategoria TEXT
-                )
-        """
-
-        cursor = self.conn.cursor()
-        cursor.execute(DB_SCHEMA)
-
-    @staticmethod
-    def import_data():
-    # Prompts for the file path, cleans it and reads the data. 
-        while True:
-            try:
-                PATH = Path(
-                    input("Enter path to transaction data file: ")
-                    .strip()
-                    .replace('"',""))
-    
-                if PATH.suffix not in [".csv", ".xlsx"]:
-
-                    raise ValueError
-            except ValueError:
-                print("Not a valid .csv or .xlsx file.")
-            else: 
-                if PATH.suffix == ".csv":
-                    # simple way to read files with both separator types.
-                    try: 
-                        return pl.read_csv(PATH, separator=",")
-                    except pl.exceptions.ComputeError:
-                        return pl.read_csv(PATH, separator=";")
-                else: 
-                    return pl.read_excel(PATH)
-
-    def append_data(self, dataframe: pl.DataFrame):
-        ...    
-        return
-        
-
-    def count_rows(self):
-    # Returns the total number of rows in the database.
-        cursor = self.conn.cursor()
-        cursor.execute("""
-        SELECT COUNT(*) Transakcje
-        """)
-        
-        return(cursor.fetchone())
-        
+INTERFACE_MAPPING = {"1": "Prints revenues and expenditures",
+                     "2": "Prints average daily spending in main categories",
+                     "3": "Save and Exit"}        
 
 def main():
     # First of all, establish connection the database. Creates table if it's missing. 
-    database = Database()
+    database = db.Database()
+    console = Console()
 
     # First run: if the database is empty, prompt for the path to the data file.
     # Each next run: prompt if there is any new file to be added.
     
     if database.count_rows()[0] == 1:
-        data = database.import_data()
-        print(data)
-        #database.append_data(data)
+        df = database.import_data()
+        print(database.match_columns(data=df))
+
+
+    while True:
+        for key, value in INTERFACE_MAPPING.items():
+            console.print(f"{key}: {value}")
+
+        action = Prompt.ask("Select action by typing it's number: ", 
+                            choices=["1", "2", "3"])
+        print(f"{INTERFACE_MAPPING[action]}")
+        
 
     '''
     last_user_input = []
