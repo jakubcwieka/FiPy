@@ -2,6 +2,8 @@ import sqlite3
 import polars as pl
 from pathlib import Path
 import Mapper as map
+import sys
+from sqlalchemy import create_engine
 
 class Database:
     # Init method should connect to DB and read or create the table
@@ -17,6 +19,8 @@ class Database:
 
     def create_table(self):
     # Creates table in the database file, if needed. 
+        cursor = self.conn.cursor()
+
         DB_SCHEMA = """
             CREATE TABLE IF NOT EXISTS transakcje (
                 ID TEXT, 
@@ -26,9 +30,13 @@ class Database:
                 Kategoria TEXT
                 )
         """
-
-        cursor = self.conn.cursor()
+        
         cursor.execute(DB_SCHEMA)
+        
+        self.conn.commit()
+        cursor.close()
+
+
 
     @staticmethod
     def import_data():
@@ -104,5 +112,62 @@ class Database:
         cursor.execute("""
         SELECT COUNT(*) from transakcje
         """)
-        
-        return(cursor.fetchone())
+
+        count = cursor.fetchone()
+        cursor.close()
+
+        return(count[0])
+
+    @staticmethod
+    def add_new_data():
+        # extract all existing data into 'db'
+        conn = create_engine(f"sqlite:///Finanse.db")
+        db_data = pl.read_database(
+            query="SELECT * from transakcje",
+            connection = conn.connect()
+        )
+        # bring new data from the user
+        data = Database.import_data()
+        data = Database.adjust_data(data=data)
+
+        new_data = data.filter(
+            ~(pl.col("ID").is_in(db_data.select("ID").to_series()))
+        )
+
+        new_data.write_database(
+                    table_name="transakcje",
+                    connection="sqlite:///Finanse.db",
+                    if_table_exists='append'
+                )
+
+        new_rows = new_data.select(pl.col("ID").n_unique())
+
+        return(f"Written {new_rows.row(0)[0]} into the transactions database!")
+       
+
+    def list_db_tables(self):
+        cursor = self.conn.cursor()
+
+        cursor.execute("""
+            SELECT name
+            FROM sqlite_master
+            WHERE type = 'table'
+            AND name NOT GLOB 'sqlite_*'
+            ORDER BY name
+            """)
+        tables = cursor.fetchall()
+
+        if tables:
+            print("Tables in the DB:")
+            for (table_name,) in tables:
+                print(table_name)
+        else:
+            print("No tables found.")
+
+        cursor.close()
+
+    def save_exit(self):
+    # Commits any changes, closes DB connection and exits the app. 
+        self.conn.commit()
+        self.conn.close()
+        return sys.exit("See you next time!")

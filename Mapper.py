@@ -78,18 +78,3 @@ def choose_candidate(candidates: dict[str, list]):
         CORRECT_COLUMNS[key] = MAPPING[correct_index]
 
     return CORRECT_COLUMNS
-
-
-def main():
-    initial_matches = fuzzy_match(data=data)
-    candidates, singles = get_multiple_candidates(matches=initial_matches)
-
-    if not bool(candidates):
-        candidates = {}
-    else:
-        candidates = choose_candidate(candidates=candidates) 
-
-    return singles | candidates
-    
-if __name__ == "__main__":
-    print(main())
