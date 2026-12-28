@@ -4,6 +4,9 @@ from pathlib import Path
 import Mapper as map
 import sys
 from sqlalchemy import create_engine
+from rich.console import Console
+from rich.table import Table
+from rich import box  
 
 class Database:
     # Init method should connect to DB and read or create the table
@@ -57,13 +60,11 @@ class Database:
                 if PATH.suffix == ".csv":
                     # simple way to read files with both separator types.
                     try: 
-                        return pl.read_csv(PATH, separator=",")
+                        return pl.read_csv(PATH, separator=",", try_parse_dates=True)
                     except pl.exceptions.ComputeError:
-                        return pl.read_csv(PATH, separator=";")
+                        return pl.read_csv(PATH, separator=";", try_parse_dates=True)
                 else: 
-                    return pl.read_excel(PATH)
-
-        
+                    return pl.read_excel(PATH)        
 
     @staticmethod
     def match_columns(data: pl.DataFrame):
@@ -91,8 +92,16 @@ class Database:
         to_rename = {}
         for key, value in column_mapping.items():
             to_rename[value] = key
-
-        return df.rename(to_rename)
+            
+        df = df.rename(to_rename)
+        df = df.with_columns((pl.col("Kwota")
+                          .str.replace(",",".")
+                          .str.replace(" ", "")
+                          .cast(pl.Float16)),
+                          (pl.col("Data")
+                           .dt.strftime("%Y-%m-%d"))
+                           )
+        return df
     
     
     def append_data(self):
@@ -143,28 +152,30 @@ class Database:
         new_rows = new_data.select(pl.col("ID").n_unique())
 
         return(f"Written {new_rows.row(0)[0]} into the transactions database!")
-       
 
-    def list_db_tables(self):
+    def monthly_amounts(self):
         cursor = self.conn.cursor()
 
-        cursor.execute("""
-            SELECT name
-            FROM sqlite_master
-            WHERE type = 'table'
-            AND name NOT GLOB 'sqlite_*'
-            ORDER BY name
-            """)
-        tables = cursor.fetchall()
+        # Expenses
+        EXPENSES = {}
 
-        if tables:
-            print("Tables in the DB:")
-            for (table_name,) in tables:
-                print(table_name)
-        else:
-            print("No tables found.")
+        query = '''
+        SELECT strftime("%Y-%m", Data) AS 'month-year',
+        SUM(CASE WHEN Kwota > 0 THEN Kwota ELSE 0 END) AS income,
+        SUM(CASE WHEN Kwota < 0 THEN Kwota ELSE 0 END) AS expense
+        FROM Transakcje
+        GROUP BY strftime("%Y-%m", Data)
+        '''
 
-        cursor.close()
+        cursor.execute(query)
+        rows = cursor.fetchall()
+
+        table = Table('Date', 'Income', "Expense", title="Monthly Transactions",
+                      title_style="italic #A4B307", box=box.ROUNDED)
+        for row in rows:
+            table.add_row(row[0], str(round(row[1], 2)), str(round(row[2], 2)))
+
+        return table
 
     def save_exit(self):
     # Commits any changes, closes DB connection and exits the app. 

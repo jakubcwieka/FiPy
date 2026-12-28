@@ -16,9 +16,9 @@ def main():
                          "4": "Check tables",
                          "0": "Save and Exit"} 
     FUNCTIONS_MAPPING = {"1": database.count_rows,
-                         "2": ...,
+                         "2": database.monthly_amounts,
                          "3": database.add_new_data,
-                         "4": database.list_db_tables,
+                         "4": ...,
                          "0": database.save_exit}
 
     # First run: if the database is empty, prompt for the path to the data file.
@@ -33,7 +33,9 @@ def main():
 
         action = Prompt.ask("Select action by typing it's name: ", 
                             choices=["1", "2", "3", "4", "0"])
-        print(FUNCTIONS_MAPPING[action]())
+        console.rule(f"[#1D08F7]{INTERFACE_MAPPING[action]}", style="white")
+        console.print(FUNCTIONS_MAPPING[action]())
+        console.rule("[#1D08F7]Choose the next action: ", style="white")
 
         
 
