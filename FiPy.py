@@ -10,16 +10,20 @@ def main():
 
     # Two mappings for the interface, the first one describes functions, second executes them.
     # This way user input can be a number. 
-    INTERFACE_MAPPING = {"1": "Show transactions count",
-                         "2": "Print average weekly spending in main categories",
+    INTERFACE_MAPPING = {"1": "Print monthly expenses and income",
+                         "2": "Print average spending per category",
                          "3": "Add new data",
-                         "4": "Check tables",
                          "0": "Save and Exit"} 
-    FUNCTIONS_MAPPING = {"1": database.count_rows,
-                         "2": database.monthly_amounts,
+    FUNCTIONS_MAPPING = {"1": database.monthly_amounts,
+                         "2": database.avg_per_category,
                          "3": database.add_new_data,
-                         "4": ...,
                          "0": database.save_exit}
+
+    # Setting up colors for 'rich' library output
+    # Muted colors are easier on the eyes than the default ones
+    MENU_COLOR = "#8A9BA8"
+    HEADING_COLOR = "#A8B5A2"
+    MUTED_COLOR = "dim #6B7280"
 
     # First run: if the database is empty, prompt for the path to the data file.
     # Each next run: prompt if there is any new file to be added.   
@@ -28,16 +32,21 @@ def main():
 
     # Interface, each loop displays available options, selected value gets executed from the mapping. 
     while True:
-        for key, value in INTERFACE_MAPPING.items():
-            console.print(f"{key}: {value}")
+        console.print()
+        console.print("Main menu", style=f"bold {MENU_COLOR}")
 
-        action = Prompt.ask("Select action by typing it's name: ", 
-                            choices=["1", "2", "3", "4", "0"])
-        console.rule(f"[#1D08F7]{INTERFACE_MAPPING[action]}", style="white")
+        for key, description in INTERFACE_MAPPING.items():
+            console.print(f"{key}: {description}",style = MUTED_COLOR if key == "0" else MENU_COLOR)
+
+        action = Prompt.ask("Select an action", 
+                            choices=list(INTERFACE_MAPPING),
+                            console=console,
+                            show_choices=False)
+
+        console.print()
+        console.print(INTERFACE_MAPPING[action], style=f"bold {HEADING_COLOR}")
+        console.rule(style=MUTED_COLOR)
         console.print(FUNCTIONS_MAPPING[action]())
-        console.rule("[#1D08F7]Choose the next action: ", style="white")
-
-        
 
 main()
 
