@@ -1,7 +1,7 @@
 import sqlite3
 import polars as pl
 from pathlib import Path
-import Mapper as map
+import project as pr
 import sys
 from sqlalchemy import create_engine
 from rich.console import Console
@@ -70,13 +70,13 @@ class Database:
 
     @staticmethod
     def match_columns(data: pl.DataFrame):
-        initial_matches = map.fuzzy_match(data=data)
-        candidates, singles = map.get_multiple_candidates(matches=initial_matches)
+        initial_matches = pr.fuzzy_match(data=data)
+        candidates, singles = pr.get_multiple_candidates(matches=initial_matches)
         
         if not bool(candidates):
             candidates = {}
         else:
-            candidates = map.choose_candidate(candidates=candidates) 
+            candidates = pr.choose_candidate(candidates=candidates) 
         
         return singles | candidates
 
